@@ -45,7 +45,8 @@
 
   // 簡介區朵拉：跟著捲動從右邊走進來（江江：「有一種他從旁邊這樣走進來的感覺」）
   // 走的距離 110px（江江：「距離再短一點 短一半好了」）；走到定位後，「注意」便條和「什麼都想試試看」才一張一張貼上來。
-  var walker = document.querySelector('.about-art > img');
+  // 2026-11-30 圖外包了 #dora-plush（捏捏朵拉），走進來改成整個外框一起走
+  var walker = document.querySelector('#dora-plush') || document.querySelector('.about-art > img');
   if (walker) {
     var art = walker.parentNode, tick = false, posted = false;
     function walk(){
