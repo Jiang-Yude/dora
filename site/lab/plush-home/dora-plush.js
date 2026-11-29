@@ -10928,6 +10928,7 @@ async function Bt(e, t, n, r, i) {
 		vx: 0,
 		vy: 0,
 		pulled: 0,
+		raw: 0,
 		eye: !1
 	}, N = {
 		on: !1,
@@ -10958,7 +10959,7 @@ async function Bt(e, t, n, r, i) {
 	}, Le = "rest", Re = "rest", ze = 1, Be = 90, Ve = null, He = 0, Ue = performance.now() + zt(2500, 5e3), We = 0, Ge = performance.now() + zt(9e3, 14e3), Ke = 0, qe = (e) => x.has(e), Je = (e) => {
 		if (Ve && e < Ve.until && qe(Ve.face)) return [Ve.face, 60];
 		if (M.down && M.eye && qe("dazed")) return ["dazed", 70];
-		if (M.down) return [M.pulled > .03 * T && qe("pull") ? "pull" : qe("grab") ? "grab" : "rest", 70];
+		if (M.down) return [M.raw > (n.pullAt ?? .15) && qe("pull") ? "pull" : qe("grab") ? "grab" : "rest", 70];
 		if (e < He && qe("dazed")) return ["dazed", 90];
 		if (N.on && N.face && e - N.since > 350 && qe("hover")) return ["hover", 120];
 		if (e < Ke && qe("idle")) return ["idle", 220];
@@ -10999,7 +11000,7 @@ async function Bt(e, t, n, r, i) {
 		}
 		if (M.down) {
 			let e = M.x - M.sx, t = M.y - M.sy, n = Math.hypot(e, t);
-			if (n > 0) {
+			if (M.raw = n, n > 0) {
 				let r = ae * Math.tanh(n / ae) / n;
 				e *= r, t *= r;
 			}
@@ -11067,7 +11068,7 @@ async function Bt(e, t, n, r, i) {
 			try {
 				e.setPointerCapture(t.pointerId);
 			} catch {}
-			M.down = !0, M.id = t.pointerId, M.sx = M.x = M.px = n.x, M.sy = M.y = M.py = n.y, M.vx = M.vy = M.pulled = 0, M.eye = Ie(n.x, n.y);
+			M.down = !0, M.id = t.pointerId, M.sx = M.x = M.px = n.x, M.sy = M.y = M.py = n.y, M.vx = M.vy = M.pulled = M.raw = 0, M.eye = Ie(n.x, n.y);
 			for (let e = 0; e < c; e++) {
 				let [t, r] = Pe(e);
 				fe[e] = M.eye ? 0 : Rt(Math.hypot(t - n.x, r - n.y), oe), pe[e] = D[e], me[e] = O[e];
@@ -11102,7 +11103,7 @@ async function Bt(e, t, n, r, i) {
 		if (!M.down || e.pointerId !== M.id) return;
 		M.down = !1;
 		let t = performance.now();
-		M.eye ? (M.eye = !1, He = t + 900) : M.pulled > .035 * T ? (Oe++, He = t + (Oe >= 3 ? 1800 : 1100)) : (Ve = {
+		M.eye ? (M.eye = !1, He = t + 900) : M.raw > (n.pullAt ?? .15) ? (Oe++, He = t + (Oe >= 3 ? 1800 : 1100)) : (Ve = {
 			face: "grab",
 			until: t + 380
 		}, Oe = Math.max(0, Oe - 1)), De = t, it();
@@ -11147,9 +11148,9 @@ async function Bt(e, t, n, r, i) {
 function Vt({ faces: e, alt: t, frame: n = "circle", frameBox: r = {
 	y: .58,
 	r: .42
-}, backdropClassName: i = "bg-primary", wobble: a = 2.3, reach: o = .085, follow: s = !0, idle: c = !0, pokeLabel: l = "Poke", grabZones: u, pinZones: d, unit: f, pivot: p, hoverZone: m, className: h }) {
-	let g = (0, ne.useRef)(null), _ = (0, ne.useRef)(null), v = (0, ne.useRef)(null), [y, b] = (0, ne.useState)(!1), ee = x(), te = JSON.stringify(e), S = `${r.y},${r.r}`, re = [
-		te,
+}, backdropClassName: i = "bg-primary", wobble: a = 2.3, reach: o = .085, follow: s = !0, idle: c = !0, pokeLabel: l = "Poke", grabZones: u, pinZones: d, unit: f, pivot: p, hoverZone: m, pullAt: h, className: g }) {
+	let _ = (0, ne.useRef)(null), v = (0, ne.useRef)(null), y = (0, ne.useRef)(null), [b, ee] = (0, ne.useState)(!1), te = x(), S = JSON.stringify(e), re = `${r.y},${r.r}`, C = [
+		S,
 		a,
 		o,
 		s,
@@ -11158,21 +11159,22 @@ function Vt({ faces: e, alt: t, frame: n = "circle", frameBox: r = {
 		JSON.stringify(d),
 		f,
 		JSON.stringify(p),
-		JSON.stringify(m)
-	].join("|"), C = (0, ne.useRef)({
+		JSON.stringify(m),
+		h
+	].join("|"), ie = (0, ne.useRef)({
 		frame: n,
 		frameBox: r
 	});
-	C.current = {
+	ie.current = {
 		frame: n,
 		frameBox: r
 	}, (0, ne.useEffect)(() => {
-		let t = g.current, n = _.current;
-		if (!t || !n || ee) return;
+		let t = _.current, n = v.current;
+		if (!t || !n || te) return;
 		let r = !1, i = new IntersectionObserver(([l]) => {
 			l.isIntersecting && (i.disconnect(), Bt(t, n, {
 				faces: e,
-				...C.current,
+				...ie.current,
 				wobble: a,
 				reach: o,
 				follow: s,
@@ -11181,59 +11183,60 @@ function Vt({ faces: e, alt: t, frame: n = "circle", frameBox: r = {
 				pinZones: d,
 				unit: f,
 				pivot: p,
-				hoverZone: m
+				hoverZone: m,
+				pullAt: h
 			}, () => {
-				r || b(!0);
+				r || ee(!0);
 			}, () => {
-				v.current = null, r || b(!1);
+				y.current = null, r || ee(!1);
 			}).then((e) => {
-				r ? e.destroy() : v.current = e;
+				r ? e.destroy() : y.current = e;
 			}, () => {}));
 		}, { rootMargin: "300px" });
 		return i.observe(t), () => {
-			r = !0, i.disconnect(), v.current?.destroy(), v.current = null, b(!1);
+			r = !0, i.disconnect(), y.current?.destroy(), y.current = null, ee(!1);
 		};
-	}, [re, ee]), (0, ne.useEffect)(() => {
-		v.current?.setFrame(n, r);
-	}, [n, S]);
-	let { y: ie, r: w } = r, T = n === "none" ? void 0 : `${n === "circle" ? `radial-gradient(${w * 100}% ${w * 100}% at 50% ${ie * 100}%, #000 99.5%, transparent 100%)` : `linear-gradient(#000, #000) ${(.5 - w) * 100}% ${(ie - w) * 100}% / ${w * 200}% ${w * 200}% no-repeat`}, linear-gradient(#000 ${ie * 100}%, transparent ${ie * 100}%)`;
+	}, [C, te]), (0, ne.useEffect)(() => {
+		y.current?.setFrame(n, r);
+	}, [n, re]);
+	let { y: w, r: T } = r, E = n === "none" ? void 0 : `${n === "circle" ? `radial-gradient(${T * 100}% ${T * 100}% at 50% ${w * 100}%, #000 99.5%, transparent 100%)` : `linear-gradient(#000, #000) ${(.5 - T) * 100}% ${(w - T) * 100}% / ${T * 200}% ${T * 200}% no-repeat`}, linear-gradient(#000 ${w * 100}%, transparent ${w * 100}%)`;
 	return /* @__PURE__ */ (0, wt.jsxs)("div", {
-		ref: g,
-		className: Ct("relative aspect-square w-full select-none", y && "cursor-grab touch-pan-y active:cursor-grabbing", h),
+		ref: _,
+		className: Ct("relative aspect-square w-full select-none", b && "cursor-grab touch-pan-y active:cursor-grabbing", g),
 		children: [
 			n !== "none" && /* @__PURE__ */ (0, wt.jsx)("div", {
 				"aria-hidden": !0,
 				className: Ct("absolute", n === "circle" ? "rounded-full" : "rounded-[12%]", i),
 				style: {
-					left: `${(.5 - w) * 100}%`,
-					top: `${(ie - w) * 100}%`,
-					width: `${w * 200}%`,
-					height: `${w * 200}%`
+					left: `${(.5 - T) * 100}%`,
+					top: `${(w - T) * 100}%`,
+					width: `${T * 200}%`,
+					height: `${T * 200}%`
 				}
 			}),
 			/* @__PURE__ */ (0, wt.jsx)("img", {
 				src: e.rest,
 				alt: t,
 				draggable: !1,
-				className: Ct("absolute inset-0 size-full transition-opacity duration-300", y && "opacity-0"),
-				style: T ? {
-					maskImage: T,
-					WebkitMaskImage: T
+				className: Ct("absolute inset-0 size-full transition-opacity duration-300", b && "opacity-0"),
+				style: E ? {
+					maskImage: E,
+					WebkitMaskImage: E
 				} : void 0
 			}),
-			!ee && /* @__PURE__ */ (0, wt.jsx)("canvas", {
-				ref: _,
+			!te && /* @__PURE__ */ (0, wt.jsx)("canvas", {
+				ref: v,
 				"aria-hidden": !0,
-				className: Ct("pointer-events-none absolute", !y && "invisible"),
+				className: Ct("pointer-events-none absolute", !b && "invisible"),
 				style: {
 					inset: "-32%",
 					width: "164%",
 					height: "164%"
 				}
-			}, re),
-			y && /* @__PURE__ */ (0, wt.jsx)("button", {
+			}, C),
+			b && /* @__PURE__ */ (0, wt.jsx)("button", {
 				type: "button",
-				onClick: () => v.current?.poke(),
+				onClick: () => y.current?.poke(),
 				className: "absolute left-1/2 top-[30%] size-[30%] -translate-x-1/2 rounded-full opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring pointer-events-none focus-visible:pointer-events-auto",
 				"aria-label": l
 			})
