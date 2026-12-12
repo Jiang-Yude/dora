@@ -13,7 +13,7 @@
     window.__dcwFull = true;
     window.__dcwOpenOnLoad = !!open;
     var s = document.createElement('script');
-    s.src = base + 'dora-chat-widget.js?v=q1';
+    s.src = base + 'dora-chat-widget.js?v=q2';
     s.onerror = function () {  // 完整版載不到：退回小按鈕，可再按一次
       window.__dcwFull = false; wasOpen = false; s.remove();
       var t = document.querySelector('#dcw-lite .t');
@@ -47,7 +47,7 @@
     btn.addEventListener('click', function () { btn.querySelector('.t').textContent = '朵拉來了…'; loadFull(true); });
     // 滑鼠移上去或手指碰到就先預抓，按下去幾乎不用等
     btn.addEventListener('pointerenter', function () {
-      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = base + 'dora-chat-widget.js?v=q1'; document.head.appendChild(l);
+      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = base + 'dora-chat-widget.js?v=q2'; document.head.appendChild(l);
     }, { once: true });
   }
 
