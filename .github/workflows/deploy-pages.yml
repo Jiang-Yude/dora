@@ -1,0 +1,28 @@
+# 朵拉官網自動部署（江江 2026-12-17 定）：推上 main 且動到 site/ 就自動部署到朵拉的 Cloudflare Pages。
+# 這樣朵拉發日報、日記只要 git push，不必經過 Muse 的 Cloudflare 連接器（那邊寫入權限只能「詢問」，每次跳卡）。
+# 鑰匙：secrets.CLOUDFLARE_API_TOKEN 只有 Pages 編輯權限（朵拉 CF 帳號建立）；帳戶 ID 在 vars。
+# 退回：Cloudflare Pages → Deployments → Rollback，或 git revert 後再推。
+name: deploy-pages
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: site
+          command: pages deploy . --project-name=dora-aicat-muse --branch=main --commit-dirty=true
