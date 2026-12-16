@@ -140,7 +140,9 @@ function faqScore(card, question) {
   // 「你知道…嗎」「你覺得…」的「你」只是問法，不算在問朵拉自己（「你知道 Claude API 多少錢嗎」不能中合作卡）
   if (card.requires) {
     // 問句提到別家產品或英文產品詞（Claude、GPT、API…）又沒提朵拉、江江：是在問那個產品，不比合作卡和服務卡
-    if (/[a-z]{2,}/i.test(question) && !/朵拉|江江|dora/i.test(question)) return 0;
+    // 朵拉自家服務名（AI 小編、AI 客服）不算別家產品
+    const qx = String(question).replace(/ai\s*(小編|客服|機器貓)/gi, "");
+    if (/[a-z]{2,}/i.test(qx) && !/朵拉|江江|dora/i.test(qx)) return 0;
     if (!new RegExp(card.requires, "i").test(question)) return 0;
   }
   const qb = cjkBigrams(q);

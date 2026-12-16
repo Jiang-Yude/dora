@@ -11,7 +11,7 @@ const SITE = path.resolve(HERE, "../../site");
 const { handleChat } = await import(pathToFileURL(path.join(SITE, "functions/_lib/chat-core.mjs")).href);
 
 const QUESTIONS = [
-  "朵拉是誰", "朵拉日報在講什麼", "最新一期日報", "朵拉現在在做什麼", "怎麼找江江合作",
+  "AI 小編是什麼", "AI 客服是什麼", "你可以說一下 Claude API 多少錢嗎", "朵拉是誰", "朵拉日報在講什麼", "最新一期日報", "朵拉現在在做什麼", "怎麼找江江合作",
   "江江是誰", "朵拉用什麼做的", "咪卡是誰", "第三篇日記在講什麼", "11/20 的日報",
   "2025-11-26 的日報", "Claude API 價格", "第 3 期日報", "Claude API 多少錢", "多少錢",
   "第 99 期日報", "11/26 和 11/20 的日報", "你知道 Claude API 多少錢嗎", "朵拉的合作怎麼收費",
