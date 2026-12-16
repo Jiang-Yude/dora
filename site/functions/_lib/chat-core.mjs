@@ -137,7 +137,8 @@ function faqScore(card, question) {
   const q = normQ(question);
   if (!q) return 0;
   // 有 requires 的卡（合作、服務）：問句要帶到朵拉／江江／合作這類主詞才比對
-  if (card.requires && !new RegExp(card.requires, "i").test(question)) return 0;
+  // 「你知道…嗎」「你覺得…」的「你」只是問法，不算在問朵拉自己（「你知道 Claude API 多少錢嗎」不能中合作卡）
+  if (card.requires && !new RegExp(card.requires, "i").test(String(question).replace(/[你妳](知道|覺得|曉得|聽過|看過|認為|可以告訴我|能告訴我)/g, ""))) return 0;
   const qb = cjkBigrams(q);
   let best = 0;
   for (const a of [card.title, ...(card.aliases || [])]) {
@@ -154,7 +155,8 @@ function faqScore(card, question) {
   return best;
 }
 function pickFaq(question, prevQuestion) {
-  return FAQ.map((c) => ({ c, n: Math.max(faqScore(c, question), prevQuestion ? faqScore(c, prevQuestion) * 0.5 : 0) }))
+  // 上一輪問句只用在文件檢索，不拿來比 FAQ（換題時舊題的 FAQ 不會跟著帶進來）
+  return FAQ.map((c) => ({ c, n: faqScore(c, question) }))
     .filter((x) => x.n >= 5).sort((a, b) => b.n - a.n).slice(0, 2).map((x) => x.c);
 }
 
@@ -206,6 +208,19 @@ function pickDocs(docs, question, prevQuestion = "") {
   const daily = docs.filter((d) => d.type === "daily").sort(byDate);
   const nth = issueNo(question);
   const nthDoc = nth ? [...daily].reverse()[nth - 1] : null;
+  // 指定日期或期數問日報：只帶日報，不混日記。每個日期有那期就帶那期，沒有就帶前後最近兩期
+  if (askDaily && (ds.length || nth)) {
+    if (!daily.length) return [];
+    const out = [];
+    if (nthDoc) out.push(nthDoc);
+    for (const x of ds) {
+      const hit = daily.filter((d) => dateIs(d, x));
+      if (hit.length) { out.push(...hit); continue; }
+      const want = fullDate(x);  // 補上年份再比完整日期（只比月日會在跨年時前後顛倒）
+      out.push(daily.find((d) => String(d.date) < want), [...daily].reverse().find((d) => String(d.date) > want));
+    }
+    return [...new Set(out.filter(Boolean))].slice(0, MAX_PICK);
+  }
   let picked = docs.map((d) => ({ d, n: score(d, ts) + score(d, pts) * 0.5
       + ((!askDaily || d.type === "daily") && ds.some((x) => dateIs(d, x)) ? 20 : 0)  // 問日報時，日期只加分給日報
       + (no && String(d.url).startsWith(no) ? 20 : 0)
@@ -214,13 +229,6 @@ function pickDocs(docs, question, prevQuestion = "") {
   // 指定第幾篇、指定日期：命中的那篇放第一，其他只留分數夠高的
   if (picked.length && picked[0].n >= 20) picked = picked.filter((x, i) => i === 0 || x.n >= 6);
   picked = picked.map((x) => x.d);
-  // 問某天的日報但那天沒出：帶前後最近的兩期，讓朵拉說「那天沒有，最近的是…」
-  if (ds.length && askDaily && daily.length && !daily.some((d) => ds.some((x) => dateIs(d, x)))) {
-    // 補上年份再比完整日期（只比月日會在跨年時前後顛倒）
-    const want = fullDate(ds[0]);
-    const before = daily.find((d) => String(d.date) < want), after = [...daily].reverse().find((d) => String(d.date) > want);
-    picked = [...new Set([before, after, ...picked].filter(Boolean))].slice(0, MAX_PICK);
-  }
   // 「最新／最近／這期」先放最新一篇
   if (/最新|最近|這期|這篇|新的|今天/.test(question)) {
     const pool = /日報|daily|新聞/i.test(question) ? docs.filter((d) => d.type === "daily") : /日記|blog/i.test(question) ? docs.filter((d) => d.type === "blog") : docs.filter((d) => d.date);
@@ -228,7 +236,7 @@ function pickDocs(docs, question, prevQuestion = "") {
     if (newest) picked = [newest, ...picked.filter((d) => d !== newest)].slice(0, MAX_PICK);
   }
   // 只問「日報」沒有其他線索：帶最新一期當例子
-  if (!picked.length && askDaily && !ds.length && !nth) picked = daily.slice(0, 1);
+  if (!picked.length && askDaily) picked = daily.slice(0, 1);
   // 問日報：日報排前面，第一順位不給日記
   if (askDaily) picked = [...picked.filter((d) => d.type === "daily"), ...picked.filter((d) => d.type !== "daily")];
   return picked;
@@ -341,7 +349,7 @@ async function callOpenAICompat(env, system, turns) {
 }
 
 /* ── 回覆後處理：抽出來源標記、轉成來源卡；只收站內存在的網址 ── */
-function splitSources(text, docs, picked = []) {
+function splitSources(text, docs) {
   const known = new Map([...SITE_PAGES, ...docs].map((d) => [d.url, d]));
   const urls = [];
   // 模型把站內網址寫進內文：轉成來源卡，內文拿掉；結尾被截斷的半截標記也清掉
@@ -370,11 +378,7 @@ function splitSources(text, docs, picked = []) {
     .slice(0, 5).join("\n");
   const sources = [...new Set(urls)].map((u) => known.get(u)).filter(Boolean).slice(0, 3)
     .map((d) => ({ title: d.title, url: d.url, type: d.type || "page", date: d.date || undefined }));
-  // 江江要的是「推薦他看文章」：模型漏寫來源標記時，用檢索第一名補一張文章卡
-  if (!sources.length && picked.length && !/https?:\/\//.test(reply)) {  // 已給外部網址（找江江、官網）就不硬塞文章
-    const d = picked[0];
-    sources.push({ title: d.title, url: d.url, type: d.type || "page", date: d.date || undefined });
-  }
+  // 模型沒寫來源標記就不補任何來源卡：檢索到的頁面模型不一定真的用到（2026-12-16 跨家審）
   return { reply, sources };
 }
 
@@ -475,13 +479,7 @@ export async function handleChat(context) {
       raw = await callOpenAICompat({ ...env, DORA_LLM_BASE_URL: env.DORA_FALLBACK_BASE_URL, DORA_LLM_API_KEY: env.DORA_FALLBACK_API_KEY, DORA_LLM_MODEL: env.DORA_FALLBACK_MODEL }, system, turns);
       if (!raw) throw new Error("empty fallback reply");
     }
-    // 模型沒寫來源標記時，只補 FAQ 卡本身的對應頁面；檢索到的文章模型不一定真的用到，不自動掛（2026-12-16 跨家審）
-    const fallback = [];
-    if (faqs[0] && faqs[0].url) {
-      const k = docs.find((d) => d.url === faqs[0].url) || SITE_PAGES.find((p) => p.url === faqs[0].url);
-      if (k) fallback.push(k);
-    }
-    return done(splitSources(raw, docs, fallback), "ok");
+    return done(splitSources(raw, docs), "ok");
   } catch (e) {
     console.error("[dora-chat]", e.message);
     return done({ reply: "朵拉這邊好像當機了一下\n耳朵垂下來了\n先看看下面的文章 等一下再問我一次好嗎", sources: cards(picked.filter((d) => d.text).slice(0, 2)), error: "upstream" }, "error");

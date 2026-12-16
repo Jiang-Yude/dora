@@ -58,7 +58,7 @@ export const FAQ = [
   "answer": "朵拉的創業項目有兩個：前端部署 AI 小編、前端部署 AI 客服。AI 小編的實際做法是 Threads（脆）海巡；你現在用的這個小客服，就是 AI 客服的樣子。服務細節、價格和合作方式，網站上還沒有寫，朵拉不報價，請直接找江江。",
   "url": "/",
   "updated": "2026-12-16",
-  "requires": "江江|朵拉|你|妳|合作|服務|小編|客服|前端部署"
+  "requires": "江江|朵拉|你們|妳|你|合作|服務|課程|小編|客服|前端部署"
  },
  {
   "id": "cooperate",
@@ -82,7 +82,7 @@ export const FAQ = [
   "answer": "合作、報價、約時間，朵拉都不能答應，也不報價。請直接找江江：知識官網 https://jiangyude.com ，或江江的 Threads https://www.threads.com/@jiang_yude_coach 。",
   "url": "/",
   "updated": "2026-12-16",
-  "requires": "江江|朵拉|你|妳|合作|聯絡|約時間|找人|服務|小編|客服"
+  "requires": "江江|朵拉|你們|妳|你|合作|服務|課程|小編|客服|聯絡|約時間"
  },
  {
   "id": "daily",

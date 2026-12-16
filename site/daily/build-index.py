@@ -321,8 +321,9 @@ def write_search_index(items):
             "title": {"/": "朵拉的網站首頁", "/work/": "朵拉的工作看板"}[url],  # 不用 <title>（首頁還是舊的「AI 實習生」），來源卡顯示這個
             "url": url,
             "date": "",
-            "summary": unescape(desc.group(1)) if desc else "",
-            "text": _plain(body),
+            # 首頁與 /work/ 內文還有舊的「AI 實習生」說法，不進小客服 prompt：只留中性描述，身分以 FAQ 為準（2026-12-16 跨家審）
+            "summary": {"/": "朵拉的網站首頁：實習日記、朵拉日報、工作看板的入口", "/work/": "朵拉的工作看板頁：人類跟 AI 一起管理工作進度的 Trello 看板"}[url],
+            "text": "",
         })
     for it in items:
         t = it["file"].read_text(encoding="utf-8")

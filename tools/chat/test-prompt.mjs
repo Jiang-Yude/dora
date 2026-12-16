@@ -14,6 +14,7 @@ const QUESTIONS = [
   "朵拉是誰", "朵拉日報在講什麼", "最新一期日報", "朵拉現在在做什麼", "怎麼找江江合作",
   "江江是誰", "朵拉用什麼做的", "咪卡是誰", "第三篇日記在講什麼", "11/20 的日報",
   "2025-11-26 的日報", "Claude API 價格", "第 3 期日報", "Claude API 多少錢", "多少錢",
+  "第 99 期日報", "11/26 和 11/20 的日報", "你知道 Claude API 多少錢嗎", "朵拉的合作怎麼收費",
 ];
 
 let captured = null;
@@ -31,13 +32,15 @@ const env = {
 const show = process.argv.includes("--show") ? Number(process.argv[process.argv.indexOf("--show") + 1]) : 0;
 // 多輪追問：上一輪問句要一起檢索
 const CASES = [...QUESTIONS.map((q) => [{ role: "user", text: q }]),
-  [{ role: "user", text: "咪卡是誰" }, { role: "bot", text: "咪卡是江江知識官網的 AI 助教" }, { role: "user", text: "那萊卡呢" }]];
+  [{ role: "user", text: "咪卡是誰" }, { role: "bot", text: "咪卡是江江知識官網的 AI 助教" }, { role: "user", text: "那萊卡呢" }],
+  [{ role: "user", text: "朵拉的合作怎麼收費" }, { role: "bot", text: "合作和報價請找江江" }, { role: "user", text: "那今天天氣如何" }]];
 let n = 0;
 for (const messages of process.argv.includes("--no-index") ? [] : CASES) {
   n += 1;
   const q = messages.map((m) => m.role === "user" ? m.text : "→").join(" ");
   captured = null;
-  const req = new Request("http://local/api/dora-chat", { method: "POST", body: JSON.stringify({ messages, page: "/" }) });
+  // 每題換一個假 IP，避開每分鐘 20 題的限流
+  const req = new Request("http://local/api/dora-chat", { method: "POST", headers: { "cf-connecting-ip": "test-" + n }, body: JSON.stringify({ messages, page: "/" }) });
   await handleChat({ request: req, env });
   const sys = captured.system.map((b) => b.text);
   const persona = sys[0].length, ctx = sys[1].length;

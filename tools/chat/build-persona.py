@@ -22,7 +22,7 @@ KB_IN = ROOT / "data" / "chat-kb.json"
 KB_OUT = ROOT / "site" / "functions" / "_lib" / "kb.mjs"
 
 # 客服版人設的版次：抽段規則、任務規則或 FAQ 結構改了就加一（PERSONA_VERSION＝靈魂檔版本-cs版次，會記進問句 log）
-CS_VERSION = 3
+CS_VERSION = 4
 
 # SKILL.md 要送的段落：(標題開頭, 只取到第一個 ### 子標題前?, 要剔除的條目開頭)
 SKILL_SECTIONS = [
