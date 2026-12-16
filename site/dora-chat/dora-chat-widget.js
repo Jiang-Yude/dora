@@ -109,7 +109,7 @@
           '</button>' +
         '</div>' +
         '<div class="dcw-limit" aria-live="polite"></div>' +
-        '<div class="dcw-note">朵拉是 AI 實習生 可能會說錯｜問題會匿名記下來改進網站 不記你是誰</div>' +
+        '<div class="dcw-note">朵拉是 AI 可能會說錯｜問題會匿名記下來改進網站 不記你是誰</div>' +
       '</div>' +
     '</div>';
   root.style.visibility = 'hidden';

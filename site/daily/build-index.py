@@ -12,7 +12,7 @@
 4. 首頁「AI 日報」區塊（標記 <!--dora-latest-->）：左邊示意插圖 /img/daily-illust.webp，右邊最近 7 天（最多 7 期）日期＋頭條
 5. 更新 site/sitemap.xml 的 /daily/、分頁與各期項目
 6. 全站分享預覽（og:/twitter: 標籤，標記 <!--dora-og-->）：圖用 /img/og/ 的 1200×630 JPG，日報每期標題帶日期與頭條
-7. 產出 site/search-index.json（給 /search/ 搜尋頁用，純前端）：blog/ 每篇日記（標題、網址、摘要、內文前 800 字）
+7. 產出 site/search-index.json（給 /search/ 搜尋頁用，純前端）：blog/ 每篇日記（標題、網址、摘要、全文）、首頁與 /work/（type page）
    與每期日報（日期、標題、各則 title_zh 與摘要、網址）。搜尋頁 site/search/index.html 也會套導覽列
 8. 4O（SEO／AIO／GEO／AXO）head 區塊（標記 <!--dora-seo-->）：canonical、JSON-LD（日記 BlogPosting、日報 Article、
    目錄 CollectionPage）；每期日報另把 <title>／description 換成該期日期＋頭條，lang 統一 zh-Hant-TW
@@ -305,7 +305,23 @@ def write_search_index(items):
             "url": f"/blog/{f.name}",
             "date": meta.group(1) if meta else "",
             "summary": unescape(desc.group(1)) if desc else "",
-            "text": _plain(body)[:800],
+            "text": re.sub(r"（?點圖可以放大）?", " ", _plain(body)),  # 全文進索引（小客服要讀整篇；2026-12-16 拿掉 800 字截斷）
+        })
+    for url, f in (("/", SITE / "index.html"), ("/work/", SITE / "work" / "index.html")):  # 首頁、工作看板也進索引（小客服用）
+        if not f.exists():
+            continue
+        t = f.read_text(encoding="utf-8")
+        desc = re.search(r'<meta name="description" content="([^"]*)"', t)
+        body = re.search(r"<body[^>]*>(.*)</body>", t, re.S)
+        body = re.sub(r"<!--dora-nav-->.*?<!--/dora-nav-->", " ", body.group(1) if body else t, flags=re.S)
+        body = re.sub(r"<!--dora-latest-->.*?<!--/dora-latest-->", " ", body, flags=re.S)  # 首頁最近日報區會變，日報另有索引
+        docs.append({
+            "type": "page",
+            "title": page_title(f),
+            "url": url,
+            "date": "",
+            "summary": unescape(desc.group(1)) if desc else "",
+            "text": _plain(body),
         })
     for it in items:
         t = it["file"].read_text(encoding="utf-8")

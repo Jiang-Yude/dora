@@ -190,8 +190,8 @@ window.doraLook=look;window.doraSetLook=function(v){try{localStorage.setItem(K,v
         var useText=ts.some(function(t){return has(d.text,t)})&&!ts.every(function(t){return has(d.summary,t)});
         body='<p>'+hl(useText?snip(d.text,ts):d.summary,ts)+'</p>';
       }
-      var kind=d.type==='daily'?'<span class="kind">AI 日報</span>':'<span class="kind blog">實習日記</span>';
-      return '<li><a class="res pola" href="'+esc(d.url)+'">'+kind+'<span class="date">'+esc(d.date||'')+'</span><h2>'+hl(d.title,ts)+'</h2>'+body+'<span class="go">'+(d.type==='daily'?'閱讀這一期 →':'閱讀日記 →')+'</span></a></li>';
+      var kind=d.type==='daily'?'<span class="kind">AI 日報</span>':d.type==='page'?'<span class="kind blog">網站頁面</span>':'<span class="kind blog">實習日記</span>';
+      return '<li><a class="res pola" href="'+esc(d.url)+'">'+kind+'<span class="date">'+esc(d.date||'')+'</span><h2>'+hl(d.title,ts)+'</h2>'+body+'<span class="go">'+(d.type==='daily'?'閱讀這一期 →':d.type==='page'?'打開這頁 →':'閱讀日記 →')+'</span></a></li>';
     }).join('');
   }
   var timer;

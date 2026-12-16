@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+// 小客服離線測試：把 fetch 換成假的，不打真 API。
+// 量送出去的 system prompt 長度，列出各題命中的 FAQ 與文件。
+// 用法：node tools/chat/test-prompt.mjs [--show 題號]
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SITE = path.resolve(HERE, "../../site");
+const { handleChat } = await import(pathToFileURL(path.join(SITE, "functions/_lib/chat-core.mjs")).href);
+
+const QUESTIONS = [
+  "朵拉是誰", "朵拉日報在講什麼", "最新一期日報", "朵拉現在在做什麼", "怎麼找江江合作",
+  "江江是誰", "朵拉用什麼做的", "咪卡是誰", "第三篇日記在講什麼", "11/20 的日報",
+];
+
+let captured = null;
+globalThis.fetch = async (url, init) => {
+  if (String(url).startsWith("https://api.anthropic.com/")) {
+    captured = JSON.parse(init.body);
+    return new Response(JSON.stringify({ content: [{ type: "text", text: "測試回覆" }], stop_reason: "end_turn" }), { status: 200 });
+  }
+  throw new Error("unexpected fetch " + url);
+};
+const env = {
+  ANTHROPIC_API_KEY: "test-not-a-real-key",
+  ASSETS: { fetch: async (u) => new Response(await readFile(path.join(SITE, new URL(u).pathname))) },
+};
+const show = process.argv.includes("--show") ? Number(process.argv[process.argv.indexOf("--show") + 1]) : 0;
+// 多輪追問：上一輪問句要一起檢索
+const CASES = [...QUESTIONS.map((q) => [{ role: "user", text: q }]),
+  [{ role: "user", text: "咪卡是誰" }, { role: "bot", text: "咪卡是江江知識官網的 AI 助教" }, { role: "user", text: "那萊卡呢" }]];
+let n = 0;
+for (const messages of CASES) {
+  n += 1;
+  const q = messages.map((m) => m.role === "user" ? m.text : "→").join(" ");
+  captured = null;
+  const req = new Request("http://local/api/dora-chat", { method: "POST", body: JSON.stringify({ messages, page: "/" }) });
+  await handleChat({ request: req, env });
+  const sys = captured.system.map((b) => b.text);
+  const persona = sys[0].length, ctx = sys[1].length;
+  const faq = [...sys[1].matchAll(/^【FAQ】(.+)$/gm)].map((m) => m[1]);
+  const docs = [...sys[1].matchAll(/^### (.+?)（(\/[^，）]*)/gm)].map((m) => m[2]);
+  console.log(`${n}. ${q}｜人設 ${persona} 字＋站內資料 ${ctx} 字＝${persona + ctx}｜FAQ：${faq.join("、") || "無"}｜文件：${docs.join("、") || "無"}`);
+  if (show === n) console.log(sys[1]);
+}
