@@ -38,7 +38,7 @@
   var CHIPS = ['認識朵拉', '朵拉日報在講什麼？', '看看江江在做什麼'];  // 江江 2026-12-13：訪客聊天不放「我是江江」入口
   var ADMIN_CHIP = '我是江江';   // 江江 2026-10-16：按了跳通行密碼，通過進後台模式（密碼只在伺服端核對）
   var ADMIN_ENDPOINT = window.DORA_ADMIN_ENDPOINT || '/api/dora-admin/';
-  var DEFAULT_SUB = 'AI 實習生';
+  var DEFAULT_SUB = 'AI 小編';
 
   /* 來源圖示自己畫 SVG（不用 emoji）：日記＝筆記本、日報＝報紙、其他頁＝連結 */
   var SVG_HEAD = '<svg class="dcw-source-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
