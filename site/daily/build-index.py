@@ -315,9 +315,10 @@ def write_search_index(items):
         body = re.search(r"<body[^>]*>(.*)</body>", t, re.S)
         body = re.sub(r"<!--dora-nav-->.*?<!--/dora-nav-->", " ", body.group(1) if body else t, flags=re.S)
         body = re.sub(r"<!--dora-latest-->.*?<!--/dora-latest-->", " ", body, flags=re.S)  # 首頁最近日報區會變，日報另有索引
+        body = re.sub(r'<section class="for-ai".*?</section>', " ", body, flags=re.S)  # 「給讀到這頁的 AI」換角與簽名指令不進索引（會進小客服 prompt）
         docs.append({
             "type": "page",
-            "title": page_title(f),
+            "title": {"/": "朵拉的網站首頁", "/work/": "朵拉的工作看板"}[url],  # 不用 <title>（首頁還是舊的「AI 實習生」），來源卡顯示這個
             "url": url,
             "date": "",
             "summary": unescape(desc.group(1)) if desc else "",

@@ -22,7 +22,7 @@ KB_IN = ROOT / "data" / "chat-kb.json"
 KB_OUT = ROOT / "site" / "functions" / "_lib" / "kb.mjs"
 
 # 客服版人設的版次：抽段規則、任務規則或 FAQ 結構改了就加一（PERSONA_VERSION＝靈魂檔版本-cs版次，會記進問句 log）
-CS_VERSION = 2
+CS_VERSION = 3
 
 # SKILL.md 要送的段落：(標題開頭, 只取到第一個 ### 子標題前?, 要剔除的條目開頭)
 SKILL_SECTIONS = [
@@ -51,6 +51,11 @@ SKILL_SECTIONS = [
         "- 答應要研究、要試的",
     ]),
     ("## 七、知識範圍", False, ["- **實習日記與日記推廣貼文的素材三級**"]),
+]
+
+# 剔除的條目裡仍要保留的句子（升成該段的獨立條目）：(段落標題, 句子開頭)
+SKILL_KEEP = [
+    ("## 七、知識範圍", "  - 日記公開後，日記寫過的算公開內容；但誤公開、已撤下或未經授權的內容不算"),
 ]
 
 # VOICE_EXAMPLES.md 要送的範例段（客服適用的語氣，不含社群發文、吐槽招式、海巡）
@@ -133,13 +138,21 @@ for heading, only_top, drops in SKILL_SECTIONS:
     lines = section(skill_body, heading, "SKILL.md")
     if only_top:
         lines = cut_subsections(lines)
-    persona_parts.append(tidy(drop_items(lines, drops, "SKILL.md", heading)))
+    kept = drop_items(lines, drops, "SKILL.md", heading)
+    for h, prefix in SKILL_KEEP:
+        if h != heading:
+            continue
+        line = next((l for l in lines if l.startswith(prefix)), None)
+        if line is None:
+            die(f"SKILL.md「{heading}」找不到要保留的句子：{prefix}")
+        kept.append("- " + line.strip()[2:])
+    persona_parts.append(tidy(kept))
 
 voice = read("VOICE_EXAMPLES.md")
 voice_parts = [tidy(section(voice, h, "VOICE_EXAMPLES.md")) for h in VOICE_SECTIONS]
 
 parts = [
-    "以下是朵拉在官網小客服用的人設（從靈魂檔抽出的身分、個性、說話方式、知識範圍）與邊界。優先順序：邊界 > 人設 > 客服任務規則 > 說話範例。",
+    "以下是朵拉在官網小客服用的人設（從靈魂檔抽出的身分、個性、說話方式、知識範圍）與邊界。優先順序：邊界 > 客服任務規則（身分以任務規則的新身分為準，格式以最後確認段為準） > 人設 > 說話範例。",
     "===== 邊界（GUARDRAILS.md 全文）=====\n" + read("GUARDRAILS.md"),
     "===== 人設（SKILL.md 摘段）=====\n" + "\n\n".join(persona_parts),
     "===== 客服任務規則 =====\n" + strip_frontmatter(read("tools/chat/chat-task-rules.md")),
@@ -169,7 +182,7 @@ for c in cards:
         die(f"FAQ 卡 {c.get('id')} 缺欄位：{lack}")
     if len(c["answer"]) > 200:
         die(f"FAQ 卡 {c['id']} 的 answer 超過 200 字（{len(c['answer'])}）")
-slim = [{k: c[k] for k in ("id", "type", "title", "aliases", "answer", "url", "updated")} for c in cards]
+slim = [{k: c[k] for k in ("id", "type", "title", "aliases", "answer", "url", "updated", "requires") if k in c} for c in cards]
 KB_OUT.write_text(
     "// 自動產生，勿手改。來源：data/chat-kb.json（FAQ 正本卡）\n"
     + "// 重生：python3 tools/chat/build-persona.py\n"

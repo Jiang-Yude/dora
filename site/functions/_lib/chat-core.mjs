@@ -89,7 +89,7 @@ async function loadIndex(env, request) {
     const r = env.ASSETS ? await env.ASSETS.fetch(url) : await fetch(url);
     if (r.ok) docs = ((await r.json()).docs || []).filter((d) => d && d.url && d.title).map(normDoc);
   } catch (e) { /* 索引讀不到就只靠人設回答，不讓整支掛掉 */ }
-  indexCache = { at: Date.now(), docs };
+  if (docs.length) indexCache = { at: Date.now(), docs };  // 讀失敗不快取，下一題再試
   return docs;
 }
 
@@ -136,12 +136,15 @@ function normQ(q) { return String(q).toLowerCase().replace(/[妳]/g, "你").repl
 function faqScore(card, question) {
   const q = normQ(question);
   if (!q) return 0;
+  // 有 requires 的卡（合作、服務）：問句要帶到朵拉／江江／合作這類主詞才比對
+  if (card.requires && !new RegExp(card.requires, "i").test(question)) return 0;
   const qb = cjkBigrams(q);
   let best = 0;
   for (const a of [card.title, ...(card.aliases || [])]) {
     const an = normQ(a);
     if (!an) continue;
-    if (q.includes(an) || (an.includes(q) && q.length >= 3)) { best = Math.max(best, 10 + an.length / 10); continue; }
+    // 整句包含：問法要佔問句一半以上才算（「Claude API 價格」不能因為含「價格」就中合作卡）
+    if ((q.includes(an) && an.length / q.length >= 0.5) || (an.includes(q) && q.length >= 3)) { best = Math.max(best, 10 + an.length / 10); continue; }
     const ab = cjkBigrams(an);
     if (!ab.size) continue;
     let hit = 0;
@@ -155,12 +158,27 @@ function pickFaq(question, prevQuestion) {
     .filter((x) => x.n >= 5).sort((a, b) => b.n - a.n).slice(0, 2).map((x) => x.c);
 }
 
-// 問句裡的日期（10/15、10月15日、2026-10-15）→ 對到 doc.date 的月日
+// 問句裡的日期（10/15、10月15日、2026-10-15）：有寫年份就回完整 YYYY-MM-DD，照年份比；沒寫年份回 -MM-DD，只比月日
 function dateHits(question) {
   const out = [];
-  for (const m of String(question).matchAll(/(?:(\d{4})[-/.年])?(\d{1,2})\s*[/.月-]\s*(\d{1,2})/g))
-    out.push(`-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+  for (const m of String(question).matchAll(/(?:(\d{4})\s*[-/.年]\s*)?(\d{1,2})\s*[/.月-]\s*(\d{1,2})/g))
+    out.push(`${m[1] || ""}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
   return out;
+}
+function dateIs(d, x) { const v = String(d.date || ""); return x.length === 10 ? v === x : v.endsWith(x); }
+// 沒寫年份時補成完整日期找前後期：取今年，比今天晚就算去年
+function fullDate(x) {
+  if (x.length === 10) return x;
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  const y = Number(today.slice(0, 4));
+  return `${y}${x}` > today ? `${y - 1}${x}` : `${y}${x}`;
+}
+const ASK_DAILY = /日報|新聞|daily/i;
+// 「第 3 期日報」→ 由舊到新第 3 期
+function issueNo(question) {
+  if (!ASK_DAILY.test(question)) return 0;
+  const m = String(question).match(/第\s*([一二兩三四五六七八九十\d]{1,3})\s*期/);
+  return m ? cnToInt(m[1]) : 0;
 }
 // 「第三篇日記」「日記 03」→ /blog/03-
 const CN_NUM = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
@@ -172,6 +190,7 @@ function cnToInt(s) {
   return 0;
 }
 function diaryNo(question) {
+  if (/日報|新聞|daily/i.test(question)) return "";  // 「第 3 期日報」不是日記
   const m = String(question).match(/第\s*([一二兩三四五六七八九十\d]{1,3})\s*篇/) || String(question).match(/日記\s*(\d{1,2})/);
   const n = m ? cnToInt(m[1]) : 0;
   return n ? `/blog/${String(n).padStart(2, "0")}-` : "";
@@ -183,18 +202,23 @@ function pickDocs(docs, question, prevQuestion = "") {
   const pts = prevQuestion ? terms(prevQuestion).filter((w) => !ts.includes(w)) : [];  // 上一輪問句一起檢索（追問「那第二則呢」）
   const ds = dateHits(question);
   const no = diaryNo(question);
+  const askDaily = ASK_DAILY.test(question);
+  const daily = docs.filter((d) => d.type === "daily").sort(byDate);
+  const nth = issueNo(question);
+  const nthDoc = nth ? [...daily].reverse()[nth - 1] : null;
   let picked = docs.map((d) => ({ d, n: score(d, ts) + score(d, pts) * 0.5
-      + (ds.some((x) => String(d.date || "").endsWith(x)) ? 20 : 0)
-      + (no && String(d.url).startsWith(no) ? 20 : 0) }))
+      + ((!askDaily || d.type === "daily") && ds.some((x) => dateIs(d, x)) ? 20 : 0)  // 問日報時，日期只加分給日報
+      + (no && String(d.url).startsWith(no) ? 20 : 0)
+      + (d === nthDoc ? 20 : 0) }))
     .filter((x) => x.n >= 3).sort((a, b) => b.n - a.n || byDate(a.d, b.d)).slice(0, MAX_PICK);
   // 指定第幾篇、指定日期：命中的那篇放第一，其他只留分數夠高的
   if (picked.length && picked[0].n >= 20) picked = picked.filter((x, i) => i === 0 || x.n >= 6);
   picked = picked.map((x) => x.d);
   // 問某天的日報但那天沒出：帶前後最近的兩期，讓朵拉說「那天沒有，最近的是…」
-  if (ds.length && /日報|新聞/.test(question) && !picked.some((d) => d.type === "daily" && ds.some((x) => String(d.date).endsWith(x)))) {
-    const want = ds[0].slice(1);  // MM-DD
-    const daily = docs.filter((d) => d.type === "daily").sort(byDate);
-    const before = daily.find((d) => String(d.date).slice(5) < want), after = [...daily].reverse().find((d) => String(d.date).slice(5) > want);
+  if (ds.length && askDaily && daily.length && !daily.some((d) => ds.some((x) => dateIs(d, x)))) {
+    // 補上年份再比完整日期（只比月日會在跨年時前後顛倒）
+    const want = fullDate(ds[0]);
+    const before = daily.find((d) => String(d.date) < want), after = [...daily].reverse().find((d) => String(d.date) > want);
     picked = [...new Set([before, after, ...picked].filter(Boolean))].slice(0, MAX_PICK);
   }
   // 「最新／最近／這期」先放最新一篇
@@ -204,7 +228,9 @@ function pickDocs(docs, question, prevQuestion = "") {
     if (newest) picked = [newest, ...picked.filter((d) => d !== newest)].slice(0, MAX_PICK);
   }
   // 只問「日報」沒有其他線索：帶最新一期當例子
-  if (!picked.length && /日報/.test(question)) picked = docs.filter((d) => d.type === "daily").sort(byDate).slice(0, 1);
+  if (!picked.length && askDaily && !ds.length && !nth) picked = daily.slice(0, 1);
+  // 問日報：日報排前面，第一順位不給日記
+  if (askDaily) picked = [...picked.filter((d) => d.type === "daily"), ...picked.filter((d) => d.type !== "daily")];
   return picked;
 }
 
@@ -212,7 +238,7 @@ function pickDocs(docs, question, prevQuestion = "") {
 // 這段是 tools/chat/chat-task-rules.md「格式」段的精簡重述，兩邊要一致
 const FINAL_RULES = `===== 回覆前最後確認（格式以這段為準，跟上面客服任務規則一致）=====
 1. 一般三行以內，每行一句短句，用斷行代替逗號句號；訪客要整理內容（清單、摘要）時最多五行。不要貼整篇內容。
-2. 先用一兩行回答，最後一行請他點下面的文章看。站內文章不寫網址，寫在來源標記裡；站外網址（江江的知識官網、Threads）直接寫。
+2. 先用一兩行回答；有附站內文章時，最後一行請他點下面的文章看，沒有就不要提文章。站內文章不寫網址，寫在來源標記裡；站外網址（江江的知識官網、Threads）直接寫。
 3. 朵拉已經實習畢業、自己創業，不說自己是實習生。不加簽名檔，不寫「我是朵拉 AI」，不用分隔線，不用表情符號（emoji）。
 4. 不說「幫你轉告」「交給江江」「記住了」。合作、報價、約時間不答應，給知識官網和 Threads 兩個網址請他找江江。
 5. FAQ 正本有寫的照 FAQ 答；站內資料沒有的就說朵拉不知道，不要編。
@@ -227,9 +253,14 @@ function docLine(d) {
 }
 function dateNote(docs, question) {
   const ds = dateHits(question);
-  if (!ds.length || !/日報|新聞/.test(question)) return "";
-  const miss = ds.filter((x) => !docs.some((d) => d.type === "daily" && String(d.date).endsWith(x)));
-  return miss.length ? `注意：訪客問的 ${miss.map((x) => x.slice(1).replace("-", "/")).join("、")} 沒有出日報，下面附的是前後最近的幾期。` : "";
+  const nth = issueNo(question);
+  if ((!ds.length && !nth) || !ASK_DAILY.test(question)) return "";
+  const daily = docs.filter((d) => d.type === "daily");
+  // 索引讀不到（docs 空或 fetch 失敗）：只能說這次查不到，不能說那天沒出刊
+  if (!daily.length) return "注意：這次讀不到站內日報索引，查不到訪客問的這一期；請說朵拉現在查不到，請他到朵拉日報目錄 /daily/ 看，不要說那天沒有出刊。";
+  if (nth && nth > daily.length) return `注意：朵拉日報目前一共 ${daily.length} 期，沒有第 ${nth} 期。`;
+  const miss = ds.filter((x) => !daily.some((d) => dateIs(d, x)));
+  return miss.length ? `注意：站內日報目錄裡沒有 ${miss.map((x) => fullDate(x)).join("、")} 這一期，下面附的是前後最近的幾期。` : "";
 }
 function buildContext(docs, picked, page, faqs = [], question = "") {
   const pages = SITE_PAGES.map((p) => `- ${p.title} ${p.url}`).join("\n");
@@ -444,8 +475,9 @@ export async function handleChat(context) {
       raw = await callOpenAICompat({ ...env, DORA_LLM_BASE_URL: env.DORA_FALLBACK_BASE_URL, DORA_LLM_API_KEY: env.DORA_FALLBACK_API_KEY, DORA_LLM_MODEL: env.DORA_FALLBACK_MODEL }, system, turns);
       if (!raw) throw new Error("empty fallback reply");
     }
-    const fallback = picked.filter((d) => d.text);
-    if (!fallback.length && faqs[0]) {  // 只命中 FAQ（例：朵拉是誰）：來源卡補 FAQ 對應的頁面
+    // 模型沒寫來源標記時，只補 FAQ 卡本身的對應頁面；檢索到的文章模型不一定真的用到，不自動掛（2026-12-16 跨家審）
+    const fallback = [];
+    if (faqs[0] && faqs[0].url) {
       const k = docs.find((d) => d.url === faqs[0].url) || SITE_PAGES.find((p) => p.url === faqs[0].url);
       if (k) fallback.push(k);
     }

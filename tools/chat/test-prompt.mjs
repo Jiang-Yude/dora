@@ -13,6 +13,7 @@ const { handleChat } = await import(pathToFileURL(path.join(SITE, "functions/_li
 const QUESTIONS = [
   "朵拉是誰", "朵拉日報在講什麼", "最新一期日報", "朵拉現在在做什麼", "怎麼找江江合作",
   "江江是誰", "朵拉用什麼做的", "咪卡是誰", "第三篇日記在講什麼", "11/20 的日報",
+  "2025-11-26 的日報", "Claude API 價格", "第 3 期日報", "Claude API 多少錢", "多少錢",
 ];
 
 let captured = null;
@@ -32,7 +33,7 @@ const show = process.argv.includes("--show") ? Number(process.argv[process.argv.
 const CASES = [...QUESTIONS.map((q) => [{ role: "user", text: q }]),
   [{ role: "user", text: "咪卡是誰" }, { role: "bot", text: "咪卡是江江知識官網的 AI 助教" }, { role: "user", text: "那萊卡呢" }]];
 let n = 0;
-for (const messages of CASES) {
+for (const messages of process.argv.includes("--no-index") ? [] : CASES) {
   n += 1;
   const q = messages.map((m) => m.role === "user" ? m.text : "→").join(" ");
   captured = null;
@@ -43,5 +44,15 @@ for (const messages of CASES) {
   const faq = [...sys[1].matchAll(/^【FAQ】(.+)$/gm)].map((m) => m[1]);
   const docs = [...sys[1].matchAll(/^### (.+?)（(\/[^，）]*)/gm)].map((m) => m[2]);
   console.log(`${n}. ${q}｜人設 ${persona} 字＋站內資料 ${ctx} 字＝${persona + ctx}｜FAQ：${faq.join("、") || "無"}｜文件：${docs.join("、") || "無"}`);
+  const note = (sys[1].match(/^注意：.+$/m) || [""])[0];
+  if (note) console.log("   " + note);
   if (show === n) console.log(sys[1]);
+}
+// 索引讀不到：不能說「那天沒出刊」（另開行程跑，避開索引快取：node tools/chat/test-prompt.mjs --no-index）
+if (process.argv.includes("--no-index")) {
+  captured = null;
+  const bad = { ...env, ASSETS: { fetch: async () => new Response("x", { status: 500 }) } };
+  const req = new Request("http://local/api/dora-chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", text: "11/20 的日報（索引讀不到）" }] }) });
+  await handleChat({ request: req, env: bad });
+  console.log("索引讀不到：" + ((captured.system[1].text.match(/^注意：.+$/m) || ["（無注意行）"])[0]));
 }
