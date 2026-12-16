@@ -8,6 +8,7 @@
 //   DORA_LLM_MODEL      預設 claude-haiku-5-5（江江 2026-10-14 定：跟咪卡同概念，最簡單的模型＋檢索做好）
 //   DORA_LLM_EFFORT     預設不送；有設才帶 output_config.effort（換成支援的型號時再開）
 //   DORA_LLM_BASE_URL   provider=openai 時的端點，例 http://127.0.0.1:18902/v1
+//   DORA_FALLBACK_BASE_URL / DORA_FALLBACK_API_KEY / DORA_FALLBACK_MODEL   主模型失敗時的 OpenAI 相容備援（江江 2026-12-16：Claude Haiku 接不上改 Gemini），沒設就不備援
 //   DORA_UPSTASH_URL / DORA_UPSTASH_TOKEN   問句匿名記錄（沒設就不記）
 import { PERSONA, PERSONA_VERSION } from "./persona.mjs";
 
@@ -346,8 +347,17 @@ export async function handleChat(context) {
     }, "not_ready");
   }
   try {
-    const raw = provider === "openai" ? await callOpenAICompat(env, system, turns) : await callAnthropic(env, system, turns);
-    if (!raw) throw new Error("empty reply");
+    let raw;
+    try {
+      raw = provider === "openai" ? await callOpenAICompat(env, system, turns) : await callAnthropic(env, system, turns);
+      if (!raw) throw new Error("empty reply");
+    } catch (e1) {
+      // 備援（江江 2026-12-16 定：優先 Claude Haiku，Claude 接不上才改 Gemini）：有設 DORA_FALLBACK_* 才走
+      if (!env.DORA_FALLBACK_BASE_URL || !env.DORA_FALLBACK_API_KEY || !env.DORA_FALLBACK_MODEL) throw e1;
+      console.error("[dora-chat] primary failed, fallback:", e1.message);
+      raw = await callOpenAICompat({ ...env, DORA_LLM_BASE_URL: env.DORA_FALLBACK_BASE_URL, DORA_LLM_API_KEY: env.DORA_FALLBACK_API_KEY, DORA_LLM_MODEL: env.DORA_FALLBACK_MODEL }, system, turns);
+      if (!raw) throw new Error("empty fallback reply");
+    }
     return done(splitSources(raw, docs, picked.filter((d) => d.text)), "ok");
   } catch (e) {
     console.error("[dora-chat]", e.message);
