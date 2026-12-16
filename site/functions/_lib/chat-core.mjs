@@ -138,7 +138,11 @@ function faqScore(card, question) {
   if (!q) return 0;
   // 有 requires 的卡（合作、服務）：問句要帶到朵拉／江江／合作這類主詞才比對
   // 「你知道…嗎」「你覺得…」的「你」只是問法，不算在問朵拉自己（「你知道 Claude API 多少錢嗎」不能中合作卡）
-  if (card.requires && !new RegExp(card.requires, "i").test(String(question).replace(/[你妳](知道|覺得|曉得|聽過|看過|認為|可以告訴我|能告訴我)/g, ""))) return 0;
+  if (card.requires) {
+    // 問句提到別家產品或英文產品詞（Claude、GPT、API…）又沒提朵拉、江江：是在問那個產品，不比合作卡和服務卡
+    if (/[a-z]{2,}/i.test(question) && !/朵拉|江江|dora/i.test(question)) return 0;
+    if (!new RegExp(card.requires, "i").test(question)) return 0;
+  }
   const qb = cjkBigrams(q);
   let best = 0;
   for (const a of [card.title, ...(card.aliases || [])]) {
@@ -213,13 +217,15 @@ function pickDocs(docs, question, prevQuestion = "") {
     if (!daily.length) return [];
     const out = [];
     if (nthDoc) out.push(nthDoc);
+    // 確切命中的日期先全部放進來，沒命中的日期再補前後最近刊期（排在後面）
+    const near = [];
     for (const x of ds) {
       const hit = daily.filter((d) => dateIs(d, x));
       if (hit.length) { out.push(...hit); continue; }
       const want = fullDate(x);  // 補上年份再比完整日期（只比月日會在跨年時前後顛倒）
-      out.push(daily.find((d) => String(d.date) < want), [...daily].reverse().find((d) => String(d.date) > want));
+      near.push(daily.find((d) => String(d.date) < want), [...daily].reverse().find((d) => String(d.date) > want));
     }
-    return [...new Set(out.filter(Boolean))].slice(0, MAX_PICK);
+    return [...new Set([...out, ...near].filter(Boolean))].slice(0, 6);
   }
   let picked = docs.map((d) => ({ d, n: score(d, ts) + score(d, pts) * 0.5
       + ((!askDaily || d.type === "daily") && ds.some((x) => dateIs(d, x)) ? 20 : 0)  // 問日報時，日期只加分給日報
@@ -352,6 +358,15 @@ async function callOpenAICompat(env, system, turns) {
 function splitSources(text, docs) {
   const known = new Map([...SITE_PAGES, ...docs].map((d) => [d.url, d]));
   const urls = [];
+  const resolve = (u) => {
+    let path = String(u).trim().replace(/^https?:\/\/(?:dora-aicat\.pages\.dev|dora\.aicat\.fyi)/, "") || "/";
+    return known.has(path) ? path : known.has(path + ".html") ? path + ".html" : known.has(path.replace(/\.html$/, "")) ? path.replace(/\.html$/, "") : "";
+  };
+  // 先解析來源標記（不然下面的裸路徑 regex 會先吃掉標記裡的路徑，兩個網址只剩一張卡）
+  text = String(text).replace(/<<\s*來源\s*[:：]([^>]*)>>/g, (_, list) => {
+    list.split(/[,，\s]+/).forEach((u) => { const k = u && resolve(u); if (k) urls.push(k); });
+    return "";
+  });
   // 模型把站內網址寫進內文：轉成來源卡，內文拿掉；結尾被截斷的半截標記也清掉
   // 路徑只收網址字元（不吃緊接的中文）；對不到站內頁就原樣留著，不刪訪客看得到的字
   text = text.replace(/https?:\/\/(?:dora-aicat\.pages\.dev|dora\.aicat\.fyi)(\/[A-Za-z0-9\-._~\/%]*)?/g, (m, path = "/") => {
@@ -367,10 +382,7 @@ function splitSources(text, docs) {
       urls.push(k);
       return "";
     });
-  const reply = text.replace(/<<\s*來源\s*[:：]([^>]*)>>/g, (_, list) => {
-    list.split(/[,，\s]+/).forEach((u) => { if (u) urls.push(u.trim()); });
-    return "";
-  }).replace(/<<[^<>]*>>/g, "")
+  const reply = text.replace(/<<[^<>]*>>/g, "").replace(/<<|>>/g, "")
     // 靈魂檔 1.10.0：不用一般表情符號
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "")
     .replace(/ {2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{2,}/g, "\n").replace(/[:：]\s*$/gm, "").trim()

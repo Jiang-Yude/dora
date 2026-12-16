@@ -15,6 +15,7 @@ const QUESTIONS = [
   "江江是誰", "朵拉用什麼做的", "咪卡是誰", "第三篇日記在講什麼", "11/20 的日報",
   "2025-11-26 的日報", "Claude API 價格", "第 3 期日報", "Claude API 多少錢", "多少錢",
   "第 99 期日報", "11/26 和 11/20 的日報", "你知道 Claude API 多少錢嗎", "朵拉的合作怎麼收費",
+  "11/26、11/20、11/22、10/15 的日報", "你可以說一下 Claude API 多少錢嗎", "你們的服務怎麼收費",
 ];
 
 let captured = null;
@@ -50,6 +51,13 @@ for (const messages of process.argv.includes("--no-index") ? [] : CASES) {
   const note = (sys[1].match(/^注意：.+$/m) || [""])[0];
   if (note) console.log("   " + note);
   if (show === n) console.log(sys[1]);
+}
+// 來源標記兩個網址要出兩張卡，回覆不能殘留 << >>
+if (!process.argv.includes("--no-index")) {
+  globalThis.fetch = async () => new Response(JSON.stringify({ content: [{ type: "text", text: "朵拉有兩位前輩\n日報也有寫\n<<來源:/blog/02-seniors.html,/daily/2026-11-26/>>" }] }), { status: 200 });
+  const req = new Request("http://local/api/dora-chat", { method: "POST", headers: { "cf-connecting-ip": "test-src" }, body: JSON.stringify({ messages: [{ role: "user", text: "咪卡是誰" }] }) });
+  const out = await (await handleChat({ request: req, env })).json();
+  console.log(`來源標記：${out.sources.length} 張卡（${out.sources.map((x) => x.url).join("、")}）｜殘留 <<>>：${/<<|>>/.test(out.reply) ? "有" : "無"}`);
 }
 // 索引讀不到：不能說「那天沒出刊」（另開行程跑，避開索引快取：node tools/chat/test-prompt.mjs --no-index）
 if (process.argv.includes("--no-index")) {
