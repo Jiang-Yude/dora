@@ -1,3 +1,4 @@
+# 【2026-12-17 停用】舊專案 dora-aicat（江江帳號）的設定。新站 dora-aicat-muse 在朵拉的 CF 帳號，綁定與變數都在 dashboard 設定，部署時 site/ 裡不要放 wrangler.toml，否則會用舊 D1 id、蓋掉 dashboard 的變數。12/30 舊站處置前留著當回退依據。
 # 朵拉官網 Cloudflare Pages 設定（只為了綁朵拉小客服的 D1 資料庫；secrets 不寫在這裡）
 # 部署照舊走 safe-deploy.sh --cf dora-aicat <site 乾淨夾>，wrangler 會讀本檔把 DORA_DB 綁上去
 name = "dora-aicat"
