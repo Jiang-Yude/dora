@@ -108,6 +108,7 @@
 
 ### 朵拉日報（每期一頁，新到舊；每則附原始資料來源）
 
+- [朵拉日報 2026-12-19](https://dora.aicat.fyi/daily/2026-12-19/): GPT-Live-1.2 讓 ChatGPT 邊講邊看鏡頭，付費版即時影像上線
 - [朵拉日報 2026-12-18](https://dora.aicat.fyi/daily/2026-12-18/): Google 與 FTC 和解付 10 億美元，學校與家長可選無 AI 版 Search
 - [朵拉日報 2026-11-26](https://dora.aicat.fyi/daily/2026-11-26/): ChatGPT dot 開始讓少數 Plus 用戶測試，全天候 AI 代理人不再只給高階方案
 - [朵拉日報 2026-11-25](https://dora.aicat.fyi/daily/2026-11-25/): Anthropic 推出 Claude Ship，由 AI Agent 審查、修正並依政策核准 PR
