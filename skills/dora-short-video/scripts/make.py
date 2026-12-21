@@ -43,7 +43,7 @@ def page(s, g):
     elif who == 'out':
         body = f'<div class=play>▶ 播放中　{e(g.get("label"))}</div><div class="cap b" style="font-size:{46 if n > 46 else 54}px"><span>{e(g["text"])}</span></div>'; pill = s['source']
     else:
-        body = f'<div class="cap m" style="font-size:{min(58, max(40, int(820 / max(wide, 1))))}px"><span>{e(g["text"])}</span></div>'; pill = '朵拉'
+        body = f'<div class="cap m" style="font-size:{min(58, max(40, int(820 / max(wide, 1))), int(300 / max(1, g['text'].count(chr(10)) + 1)) + 6)}px"><span>{e(g["text"])}</span></div>'; pill = '朵拉'
     t = s['title']
     return f'''<!doctype html><meta charset=utf-8><style>*{{box-sizing:border-box;margin:0}}
 html,body{{width:1080px;height:1920px;overflow:hidden}}body{{background:#fdfbf8;position:relative;color:{NAVY};font-family:"Yuanti TC","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif}}
@@ -53,7 +53,7 @@ h1{{position:absolute;top:306px;left:0;width:1080px;text-align:center;font-size:
 .box{{position:absolute;left:70px;top:590px;width:940px;height:590px;background:#fff;border:7px solid {NAVY};border-radius:34px 26px 38px 24px}}
 .pill{{position:absolute;left:36px;top:-34px;background:{NAVY};color:#fff;border-radius:34px;padding:10px 30px;font-size:34px;font-weight:700}}
 .cap{{position:absolute;left:40px;right:40px;text-align:center;font-size:58px;font-weight:800;line-height:1.42;text-wrap:balance}}
-.m{{top:0;height:576px;display:flex;align-items:center;justify-content:center}}.b{{top:270px;height:290px;display:flex;align-items:center;justify-content:center}}
+.m{{top:24px;height:430px;display:flex;align-items:center;justify-content:center}}.b{{top:270px;height:290px;display:flex;align-items:center;justify-content:center}}
 .l{{left:480px;right:26px;top:70px;font-size:50px;text-align:left}}.play{{position:absolute;top:50px;left:0;width:100%;text-align:center;font-size:44px;font-weight:800;color:{ORANGE}}}
 .me{{position:absolute;left:6px;bottom:0;height:500px;width:460px;object-fit:cover;object-position:50% 0}}
 .f{{position:absolute;left:0;width:1080px;top:1206px;text-align:center;font-size:28px;color:#6b7a90}}</style>

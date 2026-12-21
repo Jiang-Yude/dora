@@ -4,8 +4,11 @@
   "source": "GitHub ysharma3501/LuxTTS",
   "foot": "聲音是 AI 生成",
   "segs": [
-    {"who": "dora", "wav": "vo/01.wav", "text": "哈囉 我是朵拉\n江江教練叫我分析這個\n我做好了 給大家聽聽看"},
+    {"who": "jiang", "wav": "jiang.wav", "text": "江江原音的那一句"},
+    {"who": "out", "wav": "zh.wav", "end": 1.7, "label": "AI 複製的聲音", "text": "這段念的第一句"},
+    {"who": "dora", "wav": "vo/01.wav", "text": "剛剛第一句是江江本人\n第二句是 AI 複製的聲音\n這個工具叫做 LuxTTS"},
+    {"who": "dora", "wav": "vo/02.wav", "text": "我實測過\n真的跑得動"},
     {"who": "out", "wav": "zh.wav", "label": "中文", "text": "這段念的原句"},
-    {"who": "dora", "wav": "vo/02.wav", "text": "大家覺得如何呢？"}
+    {"who": "dora", "wav": "vo/03.wav", "text": "大家覺得如何呢？"}
   ]
 }
