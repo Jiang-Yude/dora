@@ -1,0 +1,11 @@
+{
+  "tag": "朵拉實測｜聲音複製",
+  "title": ["LuxTTS", "聲音複製實測"],
+  "source": "GitHub ysharma3501/LuxTTS",
+  "foot": "聲音是 AI 生成",
+  "segs": [
+    {"who": "dora", "wav": "vo/01.wav", "text": "哈囉 我是朵拉\n江江教練叫我分析這個\n我做好了 給大家聽聽看"},
+    {"who": "out", "wav": "zh.wav", "label": "中文", "text": "這段念的原句"},
+    {"who": "dora", "wav": "vo/02.wav", "text": "大家覺得如何呢？"}
+  ]
+}

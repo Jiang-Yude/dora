@@ -34,3 +34,7 @@
 ## 網站導覽與日報目錄維護
 
 每天產出新一期 `site/daily/YYYY-MM-DD/` 後，跑一次 `python3 site/daily/build-index.py`：更新日報目錄、每期上一期／下一期、全站導覽列（來源 `site/_partials/nav.html`）與 sitemap 的 daily 項目。
+
+## 技能包
+
+- [朵拉短影音](skills/dora-short-video/SKILL.md)：固定版型、素材與出片程式。換電腦或換平台，從這裡拿回來。
