@@ -34,10 +34,19 @@ def uri(p):
     return f'data:image/{kind};base64,' + base64.b64encode(p.read_bytes()).decode()
 
 
+def fit(x, big): return min(big, int(980 / max(1, sum(1 if ord(c) > 255 else .6 for c in str(x)))))      # 長標題縮字，不換行
+
+
 def page(s, g):
     e = lambda x: html.escape(str(x or '')).replace('\n', '<br>')
     who = g['who']; n = len(g['text']); wide = max(sum(1 if ord(c) > 255 else .55 for c in x) for x in g['text'].splitlines() or [''])
-    if who == 'jiang':
+    if g.get('pair'):      # 第一頁上下對照：上面本人原音、下面 AI 複製，輪到誰講誰的框亮
+        on = 0 if who == 'jiang' else 1
+        me = f'<img class=pm src="{uri(s["jiang"])}">' if s.get('jiang') else '<div class=pa>本人</div>'
+        two = ''.join(f'<div class="pb {"on" + str(i) if i == on else ""}" style="top:{556 + i * 380}px">{l}<div class=pt>{e(a)}<i style="font-size:{min(50, int(510 / max(1, sum(1 if ord(c) > 255 else .6 for c in b))))}px">{e(b)}</i></div></div>'
+                      for i, (l, a, b) in enumerate([(me, '江江教練本人', '原音'), ('<div class=pa>AI</div><div class=pn>AI 生成，本人同意</div>', 'AI 複製的聲音', s['title'][0] + ' 生成')]))
+        body, pill = '', ''
+    elif who == 'jiang':
         body = (f'<img class=me src="{uri(s["jiang"])}">' if s.get('jiang') else '') + f'<div class="cap l" style="font-size:{min(50, int(414 / max(wide, 1)))if wide <= 12 else 42}px"><span>{e(g["text"])}</span></div>'
         pill = '江江教練 原音'
     elif who == 'out':
@@ -56,9 +65,12 @@ h1{{position:absolute;top:306px;left:0;width:1080px;text-align:center;font-size:
 .m{{top:24px;height:430px;display:flex;align-items:center;justify-content:center}}.b{{top:270px;height:290px;display:flex;align-items:center;justify-content:center}}
 .l{{left:480px;right:26px;top:70px;font-size:50px;text-align:left}}.play{{position:absolute;top:50px;left:0;width:100%;text-align:center;font-size:44px;font-weight:800;color:{ORANGE}}}
 .me{{position:absolute;left:6px;bottom:0;height:500px;width:460px;object-fit:cover;object-position:50% 0}}
+.pb{{position:absolute;left:70px;width:940px;height:356px;background:#fff;border:5px solid #b9c3d3;border-radius:34px 26px 38px 24px}}.on0{{border:10px solid {ORANGE}}}.on1{{border:10px solid {NAVY}}}
+.pm{{position:absolute;left:40px;bottom:0;height:336px;width:330px;object-fit:cover;object-position:50% 0}}.pa{{position:absolute;left:40px;top:70px;width:330px;text-align:center;font-size:150px;line-height:1;font-weight:900;color:{BLUE}}}.pn{{position:absolute;left:40px;top:270px;width:330px;text-align:center;font-size:28px;color:#6b7a90}}
+.pt{{position:absolute;left:390px;right:20px;top:36px;text-align:center;font-size:70px;font-weight:900;white-space:nowrap}}.pt i{{display:block;font-style:normal;font-size:50px;color:{ORANGE}}}.ps{{position:absolute;left:0;width:1080px;top:1316px;text-align:center;font-size:52px;font-weight:800}}.ps span{{background:{NAVY};color:#fff;border-radius:20px;padding:10px 32px}}
 .f{{position:absolute;left:0;width:1080px;top:1206px;text-align:center;font-size:28px;color:#6b7a90}}</style>
 <img class=t src="{uri(A / 'band-top.png')}"><img class=b0 src="{uri(A / 'band-bot.png')}"><img class=sig src="{uri(A / 'signature-cutout.png')}">
-<div class=tag><b>{e(s['tag'])}</b></div><h1>{e(t[0])}<i>{e(t[1])}</i></h1><div class=box><div class=pill>{e(pill)}</div>{body}</div><div class=f>{e(s['foot'])}</div>'''
+<div class=tag><b>{e(s['tag'])}</b></div><h1 style="font-size:{fit(t[0], 84)}px">{e(t[0])}<i style="font-size:{fit(t[1], 104)}px">{e(t[1])}</i></h1>{two + f'<div class=ps><span>{e(g["text"])}</span></div>' if g.get('pair') else f'<div class=box><div class=pill>{e(pill)}</div>{body}</div><div class=f>{e(s["foot"])}</div>'}'''
 
 
 def shot(s, g, out, tmp):
@@ -103,7 +115,7 @@ def build(spec, still=False):
         talk = {k: conv(A / f'talk/{k}.webp', tmp / f'{k}.png') for k in ('talkE', 'talkE-half', 'talkE-open')}
         gro = sorted((A / 'groove').glob('*.webp'))
         for i, g in enumerate(s['segs']):
-            bg = tmp / f'bg{i}.png'; shot(s, g, bg, tmp); size, x, y = '430:645', 325, 1180
+            bg = tmp / f'bg{i}.png'; shot(s, g, bg, tmp); size, x, y = ('250:375', 415, 1364) if g.get('pair') else ('430:645', 325, 1180)
             if still:
                 d = talk['talkE-open'] if g['who'] == 'dora' else gro[30]
                 run('ffmpeg', '-v', 'error', '-y', '-i', bg, '-i', d, '-filter_complex', f'[1]scale={size}[d];[0][d]overlay={x}:{y + 56}', '-frames:v', '1', w / f'stills/{i + 1:02d}.png'); continue
@@ -112,6 +124,7 @@ def build(spec, still=False):
             for k, p in enumerate(names): os.symlink(p, seq / f'{k:05d}{p.suffix}')
             ext = names[0].suffix; col = {'dora': BLUE, 'jiang': ORANGE, 'out': NAVY}[g['who']].replace('#', '0x')
             wx, wy, ww = (540, 1010, 430) if g['who'] == 'jiang' else (190, 1050, 700) if g['who'] == 'dora' else (190, 730, 700)
+            if g.get('pair'): wx, wy, ww = 480, 786 if g['who'] == 'jiang' else 1166, 500
             run('ffmpeg', '-y', '-loop', '1', '-framerate', FPS, '-i', bg, '-framerate', FPS, '-i', seq / f'%05d{ext}', '-i', wav, '-filter_complex',
                 f'[1:v]scale={size}[d];[2:a]asplit[a][b];[a]showwaves=s={ww}x110:mode=cline:rate={FPS}:colors={col}:scale=sqrt,format=rgba,colorkey=black:0.1:0.1[v1];'
                 f'[0:v][v1]overlay={wx}:{wy}[q];[q][d]overlay={x}:{y + 56},format=yuv420p[v]', '-map', '[v]', '-map', '[b]', '-t', f'{n / FPS:.3f}',
