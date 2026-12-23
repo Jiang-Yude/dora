@@ -1,0 +1,16 @@
+# 合併前自動檢查三份索引有沒有漏頁（江江 2026-12-23，三家投票通過）。每個 PR 都跑，不設 paths，免得必過檢查卡在等待。
+name: index-check
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  index-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_index.py

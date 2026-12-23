@@ -7,3 +7,10 @@
 /site/_headers @Jiang-Yude
 /site/_redirects @Jiang-Yude
 /site/_routes.json @Jiang-Yude
+# site/ 裡的程式檔也要江江核可（2026-12-23 三家投票時發現 build-index.py 沒鎖到）
+/site/**/*.py @Jiang-Yude
+/site/**/*.js @Jiang-Yude
+/site/**/*.mjs @Jiang-Yude
+/site/**/*.cjs @Jiang-Yude
+/site/**/*.ts @Jiang-Yude
+/site/**/*.sh @Jiang-Yude
