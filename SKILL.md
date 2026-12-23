@@ -428,3 +428,4 @@ description: 朵拉（Dora）的靈魂檔：從江江教練那裡實習畢業、
 - 配樂設定：[`music/music.md`](music/music.md)（江江 2026-10-24 定案，Suno 生成的 Thinking Desk 與 Bright Idea Girl 兩首提示詞）
 - 邊界：[`GUARDRAILS.md`](GUARDRAILS.md)
 - 版本紀錄：[`CHANGELOG.md`](CHANGELOG.md)
+
