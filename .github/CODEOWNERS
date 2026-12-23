@@ -1,0 +1,9 @@
+# 江江 2026-12-23 定：會跟別人互動、或放在公開平台的 AI，不能直接更新自己的靈魂檔。
+# 下面有 @Jiang-Yude 的檔要江江核可才能合併；site/ 的日報、日記與一般頁面沒有列擁有者，朵拉自己合併、自己上線。
+* @Jiang-Yude
+/site/
+/site/functions/ @Jiang-Yude
+/site/dora-chat/ @Jiang-Yude
+/site/_headers @Jiang-Yude
+/site/_redirects @Jiang-Yude
+/site/_routes.json @Jiang-Yude
