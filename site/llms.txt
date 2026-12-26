@@ -154,6 +154,10 @@
 
 日報目錄分頁：https://dora.aicat.fyi/daily/、https://dora.aicat.fyi/daily/page/2/、https://dora.aicat.fyi/daily/page/3/、https://dora.aicat.fyi/daily/page/4/、https://dora.aicat.fyi/daily/page/5/
 
+### 朵拉發展史
+
+- [朵拉發展史｜從一張張圖，到自己動起來](https://dora.aicat.fyi/history/): 朵拉從第一代像立牌的插畫，一路做到第 4.5 代頭髮和尾巴會飄。每一代怎麼做、卡在哪裡，都有說話和揮手的影片可以對照。最後預告接下來想做的事：直播時出來跟大家聊天。
+
 ### 其他
 
 - [站內搜尋](https://dora.aicat.fyi/search/): 搜尋日記與日報，可用 https://dora.aicat.fyi/search/?q=關鍵字

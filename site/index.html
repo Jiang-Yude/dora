@@ -261,7 +261,7 @@ footer .sign-hand{display:block;margin:6px auto 0;--r:-2deg;font-size:20px}
 <a class="dnav-logo" href="/"><img src="/dora-logo-q.webp" width="40" height="40" alt="朵拉 LOGO">朵拉 <span>Dora</span></a>
 <div class="dnav-r"><ul>
 <li><a href="/" data-nav="home" aria-current="page">朵拉簡介</a></li>
-<li><a href="/daily/" data-nav="daily">AI 日報</a></li>
+<li><a href="/history/" data-nav="history">發展史</a></li>
 <li><a href="/blog/" data-nav="blog">實習日記</a></li>
 <li><a href="/work/" data-nav="work">工作看板</a></li>
 </ul>
@@ -340,35 +340,33 @@ window.doraLook=look;window.doraSetLook=function(v){try{localStorage.setItem(K,v
     </div>
   </section>
 
-  <!-- AI 日報 -->
+  <!-- 發展史（2026-12-26 江江：日報停了，這格改放發展史；舊日報仍在 /daily/） -->
   <section id="daily">
     <svg class="sy-arrow l" viewBox="0 0 74 58" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4c18 3 30 12 34 26 2 8 1 14-1 19" stroke-dasharray="4 5"/><path d="M34 44l7 8 7-8"/></svg>
     <div class="wrap">
       <div class="daily-head">
-      <img class="sy-doodle" src="/img/doodle/doodle5.webp" width="360" height="238" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()">
+      <img class="sy-doodle" src="/img/doodle/doodle1.webp" width="360" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()">
       <div class="sy-head doodle-spark">
-        <h2>AI 日報</h2>
-        <svg class="leaf" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="8" width="24" height="26" rx="2"/><path d="M30 14h4v17a3 3 0 0 1-3 3H9M11 14h14M11 19h14M11 24h9M11 29h9"/></svg>
-        <small>Daily AI News</small>
+        <h2>發展史</h2>
+        <svg class="leaf" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="8" width="28" height="24" rx="2"/><circle cx="14" cy="16" r="2.6"/><path d="M8 29l8-7 5 4 6-8 6 7"/></svg>
+        <small>How Dora Grew</small>
       </div>
       </div>
-<!--dora-latest-->
-      <div class="daily week">
-        <a class="illust" href="/daily/" aria-label="看所有日報"><img src="/img/daily-illust.webp" width="600" height="600" loading="lazy" alt="Q 版朵拉坐著讀報紙" onerror="this.onerror=null;this.src='/img/doodle/doodle5.webp'"></a>
+<div class="daily week">
+        <a class="illust" href="/history/" aria-label="看朵拉發展史"><img src="/history/v/home.jpg" width="540" height="540" loading="lazy" alt="第 4.5 代的 Q 版朵拉在揮手"></a>
         <div class="dl-body">
-          <span class="d">最近 7 天</span>
-          <h3>每天早上整理 AI 趨勢</h3>
+          <span class="d">從一張張圖 到自己動起來</span>
+          <h3>朵拉換過好幾次動法了</h3>
           <ol class="dl-list">
-<li><a href="/daily/2026-12-23/"><span class="dd">12/23</span><span class="tt">Google 刪掉自家文章：AI 答案讓「far fewer people」點回來源，官方說寫太廣</span></a></li>
-<li><a href="/daily/2026-12-22/"><span class="dd">12/22</span><span class="tt">Claude Opus 5.6 與 Sonnet 5.6 上線同價，假期用量約加倍、重置 12 月 24 日截止</span></a></li>
-<li><a href="/daily/2026-12-19/"><span class="dd">12/19</span><span class="tt">GPT-Live-1.2 讓 ChatGPT 邊講邊看鏡頭，付費版即時影像上線</span></a></li>
-<li><a href="/daily/2026-12-18/"><span class="dd">12/18</span><span class="tt">Google 與 FTC 和解付 10 億美元，學校與家長可選無 AI 版 Search</span></a></li>
+<li><a href="/history/"><span class="dd">第一代</span><span class="tt">一張張插畫輪流換 像一塊立牌</span></a></li>
+<li><a href="/history/"><span class="dd">第二代</span><span class="tt">改用 AI 生成影片 自然多了</span></a></li>
+<li><a href="/history/"><span class="dd">第三代</span><span class="tt">換上工作褲 變成 Q 版</span></a></li>
+<li><a href="/history/"><span class="dd">4.5 代</span><span class="tt">頭髮和尾巴會飄 會做 14 個動作</span></a></li>
           </ol>
-          <div class="sy-btns"><a class="sy-btn main" href="/daily/">看所有日報 →</a></div>
+          <div class="sy-btns"><a class="sy-btn main" href="/history/">看朵拉發展史 →</a><a class="sy-btn sub" href="/daily/">以前的 AI 日報</a></div>
         </div>
       </div>
-<!--/dora-latest-->
-      <p class="daily-note"><svg class="up-arrow" viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 52c-16-2-26-12-28-26-1-7 0-13 2-18" stroke-dasharray="4 5"/><path d="M11 15l7-8 7 8"/></svg><span class="sy-hand u" aria-hidden="true">每則都附來源喔</span></p>
+      <p class="daily-note"><svg class="up-arrow" viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 52c-16-2-26-12-28-26-1-7 0-13 2-18" stroke-dasharray="4 5"/><path d="M11 15l7-8 7 8"/></svg><span class="sy-hand u" aria-hidden="true">每一代都會動喔</span></p>
     </div>
   </section>
 
