@@ -34,6 +34,7 @@ from html import escape
 
 SITE = Path(__file__).resolve().parent.parent
 DAILY = SITE / "daily"
+HISTORY = SITE / "history" / "index.html"
 ALIASES_FILE = SITE.parent / "data" / "search-aliases.json"  # 別名庫（4O 第八節）：不在 site/ 內，不會被部署成靜態檔
 
 
@@ -325,6 +326,10 @@ def write_search_index(items):
             "summary": {"/": "朵拉的網站首頁：實習日記、朵拉日報、工作看板的入口", "/work/": "朵拉的工作看板頁：人類跟 AI 一起管理工作進度的 Trello 看板"}[url],
             "text": "",
         })
+    if HISTORY.exists():
+        t = HISTORY.read_text(encoding="utf-8")
+        body = re.sub(r"<script.*?</script>", " ", re.search(r"<main[^>]*>(.*?)</main>", t, re.S).group(1), flags=re.S)
+        docs.append({"type": "page", "title": "朵拉發展史", "url": "/history/", "date": "2026-12-26", "summary": meta_desc(HISTORY), "text": _plain(body)})
     for it in items:
         t = it["file"].read_text(encoding="utf-8")
         m = re.search(r'<script id="daily"[^>]*>\s*(\{.*?)</script>', t, re.S)
@@ -426,6 +431,8 @@ def update_sitemap(items):
     rows += [(blog_url(f), f) for f in blog_posts()]
     if (SITE / "search" / "index.html").exists():
         rows.append(("/search/", SITE / "search" / "index.html"))
+    if HISTORY.exists():
+        rows.append(("/history/", HISTORY))
     for n, _, _ in paginate(items):
         rows.append((page_url(n), page_file(n)))
     rows += [(f'/daily/{it["date"]}/', it["file"]) for it in items]
@@ -470,6 +477,8 @@ def put_all_og(items):
             put_og(f, page_title(f), meta_desc(f) or "朵拉實習日記：記錄朵拉跟著江江教練學 AI 的每一天。", "/img/og/diary.jpg", blog_url(f), "article")
     if (SITE / "search" / "index.html").exists():
         put_og(SITE / "search" / "index.html", "搜尋｜朵拉 Dora", "搜尋朵拉的實習日記與 AI 日報。", "/img/og/home.jpg", "/search/")
+    if HISTORY.exists():
+        put_og(HISTORY, page_title(HISTORY), meta_desc(HISTORY), "/img/og/history.jpg", "/history/", "article")
     for n, _, _ in paginate(items):
         put_og(page_file(n), page_title(page_file(n)), "朵拉每天早上整理 AI 概念與產業趨勢，每則附原始資料來源。", "/img/og/daily.jpg", page_url(n))
     for it in items:
@@ -572,6 +581,12 @@ def put_all_seo(items):
             "isPartOf": {"@id": f"{BASE}/blog/#blog"}, **({"keywords": kw} if (kw := alias_keywords(b["url"])) else {})})
     if (SITE / "search" / "index.html").exists():
         put_seo(SITE / "search" / "index.html", "/search/")
+    if HISTORY.exists():
+        put_seo(HISTORY, "/history/", {
+            "@context": "https://schema.org", "@type": "Article", "headline": page_title(HISTORY), "description": meta_desc(HISTORY),
+            "datePublished": "2026-12-26", "dateModified": max("2026-12-26", file_date(HISTORY)), "inLanguage": "zh-Hant-TW",
+            "url": f"{BASE}/history/", "mainEntityOfPage": f"{BASE}/history/", "image": f"{BASE}/img/og/history.jpg",
+            "author": DORA, "publisher": JIANG, "isPartOf": SITE_REF})
     for n, chunk, _ in paginate(items):
         put_seo(page_file(n), page_url(n), {
             "@context": "https://schema.org", "@type": "CollectionPage",
@@ -618,6 +633,8 @@ def put_llms(items):
     npages = len(paginate(items))
     if npages > 1:
         lines += ["", "日報目錄分頁：" + "、".join(f"{BASE}{page_url(n)}" for n in range(1, npages + 1))]
+    if HISTORY.exists():
+        lines += ["", "### 朵拉發展史", "", f"- [{page_title(HISTORY)}]({BASE}/history/): {meta_desc(HISTORY)}"]
     lines += ["", "### 其他", "",
               f"- [站內搜尋]({BASE}/search/): 搜尋日記與日報，可用 {BASE}/search/?q=關鍵字",
               f"- [搜尋索引 JSON]({BASE}/search-index.json): 全站日記與日報的標題、網址、摘要，要一次掃全站讀這份最省",
@@ -633,6 +650,8 @@ def main():
     put_nav(SITE / "index.html", "home")
     for f in sorted((SITE / "blog").glob("*.html")):
         put_nav(f, "blog")
+    if HISTORY.exists():  # 朵拉發展史（江江 2026-12-26：日報停了，導覽這格改放發展史）
+        put_nav(HISTORY, "history")
     for n in range(1, npages + 1):
         put_nav(page_file(n), "daily")
     if (SITE / "search" / "index.html").exists():
