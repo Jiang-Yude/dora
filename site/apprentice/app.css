@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:#46545d;font:18px/1.75 "Noto Sans TC",system-ui,sans-serif}
+.door{background:#243040;color:#fff;text-align:center;padding:36px 16px 48px}
+.door svg{width:min(300px,70vw);height:auto}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC",serif;line-height:1.35}
+h1{font-size:clamp(38px,6vw,56px);margin:8px 0}
+h2{color:#2f3c45;font-size:30px;margin:0 0 16px}
+h3{color:#2f3c45;font-size:22px;margin:0 0 4px}
+h4{color:#4a6f98;font-size:18px;margin:18px 0 2px}
+.lead{font-size:20px;margin:0 0 20px}
+#msg{margin:0 0 16px;color:#ffd98a}
+.btn{display:inline-block;border:0;border-radius:999px;padding:13px 32px;background:#ffd98a;color:#243040;font:700 20px "Noto Sans TC",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn.quiet{background:none;border:1.5px solid #9fb0c0;color:inherit;font-size:18px;padding:8px 22px}
+.btn.blue{background:#4a6f98;color:#fff;font-size:18px;padding:10px 24px}
+.btn:disabled{opacity:.5}
+:focus-visible{outline:3px solid #4a6f98;outline-offset:3px}
+.door :focus-visible{outline-color:#fff}
+#app{max-width:820px;margin:0 auto;padding:40px 16px 80px}
+#app>section{margin-bottom:52px}
+.note{border:1px solid #ded4c5;border-radius:14px;padding:22px;margin-bottom:18px;overflow-wrap:anywhere}
+.note p{margin:0;white-space:pre-wrap}
+.note small,.hint{color:#5f6d75;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.tag{border-radius:6px;padding:1px 10px;background:#eaf1f4;color:#2f3c45;font-size:16px}
+.tag.wait{background:#fff0cc}
+label{display:block;font-weight:700;color:#2f3c45;margin-top:14px}
+input,select,textarea{width:100%;font:inherit;color:#2f3c45;border:1.5px solid #9fb0c0;border-radius:10px;padding:10px 12px;background:#fff}
+textarea{min-height:130px;resize:vertical}
+.err{color:#a3341f;font-weight:700;margin:12px 0 0}
