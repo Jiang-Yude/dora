@@ -28,3 +28,7 @@ label{display:block;font-weight:700;color:#2f3c45;margin-top:14px}
 input,select,textarea{width:100%;font:inherit;color:#2f3c45;border:1.5px solid #9fb0c0;border-radius:10px;padding:10px 12px;background:#fff}
 textarea{min-height:130px;resize:vertical}
 .err{color:#a3341f;font-weight:700;margin:12px 0 0}
+.plain{max-width:720px;margin:0 auto;padding:40px 16px 80px}
+.plain h2{font-size:24px;margin:32px 0 6px}
+.fine{margin:20px 0 0;font-size:16px}
+.fine a{color:#dfe7ec}
