@@ -1,6 +1,7 @@
 // 朵拉小客服掛載點：網頁送出時才把 widget 那一行插進 </body> 前，站上的 HTML 原檔一個字都不改
 // （江江 2026-10-14：版面已微調好，只加客服、不要覆蓋原本的版面）。
-// 開關：Pages 環境變數 DORA_CHAT_WIDGET=off 就整站不出現小客服，不用改程式也不用動 HTML。
+// 開關在 _lib/chat-switch.mjs，前端按鈕與後端 API 一起開關，HTML 不用動。
+import { siteChatOn } from "./_lib/chat-switch.mjs";
 const TAG = '<script src="/dora-chat/dora-chat-loader.js?v=q2" defer></script>';  // 只插 2KB 載入器，按下才載完整版
 
 // 拜師日記入口（江江 2026-12-27：大的明顯的入口，做成分頁）。APPRENTICE_ENTRY=on 才出現；用插入的，90 幾頁的 HTML 不用逐頁改。
@@ -30,7 +31,11 @@ export async function onRequest(context) {
     r.headers.set("Cache-Control", "no-store");
     return r;
   }
-  const widget = context.env.DORA_CHAT_WIDGET !== "off";
+  const widget = siteChatOn(context.env);
+  // 關閉時：看過網站的人可能還拿到有按鈕的舊快取頁，所以載入器也換成空檔
+  if (!widget && /^\/dora-chat\/dora-chat-(loader|widget)\.js$/.test(path)) {
+    return new Response("/* 朵拉官網小客服休息中 */", { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" } });
+  }
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/html") || (!widget && !entry)) return res;
   const rw = new HTMLRewriter();
